@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alerta Góndola</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
+<style>
+:root{
+  --bg:#f4f6f8; --card:#ffffff; --ink:#1b2430; --muted:#5f6b7a; --line:#dde3ea;
+  --brand:#011689; --brand-ink:#ffffff; --naranja:#f46c22; --turquesa:#33d9c5;
+  --rojo:#c62828; --rojo-bg:#fdecec;
+  --ambar:#b26a00; --ambar-bg:#fff4e0;
+  --azul:#011689; --azul-bg:#e6e9f7;
+  --morado:#6a3fb5; --morado-bg:#f0eafb;
+  --verde:#2e7d32; --verde-bg:#e8f5e9;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
+header{background:var(--brand);color:var(--brand-ink);padding:14px 16px;position:sticky;top:0;z-index:5}
+header .row{display:flex;align-items:center;justify-content:space-between;gap:8px;max-width:760px;margin:0 auto}
+header .marca{display:flex;align-items:center;gap:10px}
+header .marca img{width:44px;height:44px;border-radius:8px}
+header h1{font-size:18px;margin:0;font-weight:700}
+header small{opacity:.85;font-size:12px}
+.beta{background:var(--turquesa);color:#00303a;font-weight:600;text-align:center;font-size:12px;padding:6px 16px}
+main{max-width:760px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+h2{font-size:16px;margin:0 0 12px}
+label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px;color:var(--muted)}
+input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff;color:var(--ink)}
+textarea{min-height:60px;resize:vertical}
+.check{display:flex;align-items:center;gap:8px;margin-top:12px;font-weight:500;color:var(--ink)}
+.check input{width:auto}
+button{font:inherit;border:0;border-radius:8px;padding:10px 14px;cursor:pointer;font-weight:600}
+.primary{background:var(--naranja);color:#fff;width:100%;margin-top:14px;padding:12px}
+.primary:disabled{opacity:.6}
+.ghost{background:transparent;color:inherit;border:1px solid rgba(255,255,255,.5);padding:6px 10px;font-size:13px}
+.tabs{display:flex;gap:6px;margin-bottom:14px;overflow-x:auto}
+.tab{background:#fff;border:1px solid var(--line);color:var(--ink);white-space:nowrap}
+.tab.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.roles{display:grid;gap:10px}
+.roles button{background:#fff;border:1px solid var(--line);text-align:left;padding:14px;color:var(--ink)}
+.roles button b{display:block;font-size:15px}
+.roles button span{color:var(--muted);font-size:13px;font-weight:400}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.filters select{width:auto;flex:1;min-width:140px}
+.rep{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px;background:#fff}
+.rep .top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.rep .ref{font-weight:700}
+.rep .meta{color:var(--muted);font-size:13px;margin-top:2px}
+.rep img{max-width:100%;border-radius:8px;margin-top:8px;max-height:220px;object-fit:cover}
+.chip{display:inline-block;font-size:12px;font-weight:600;padding:3px 8px;border-radius:999px;white-space:nowrap}
+.e-reportado{background:var(--rojo-bg);color:var(--rojo)}
+.e-pedido_montado{background:var(--ambar-bg);color:var(--ambar)}
+.e-despachado{background:var(--azul-bg);color:var(--azul)}
+.e-en_gondola{background:var(--verde-bg);color:var(--verde)}
+.tag{font-size:11px;font-weight:600;padding:2px 6px;border-radius:4px;background:var(--morado-bg);color:var(--morado);margin-left:6px}
+.steps{display:flex;gap:4px;margin:10px 0 6px}
+.steps i{flex:1;height:5px;border-radius:3px;background:var(--line)}
+.steps i.on{background:var(--turquesa)}
+.next{background:var(--bg);border:1px solid var(--line);color:var(--ink);width:100%;margin-top:8px}
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px}
+.kpi b{display:block;font-size:24px}
+.kpi span{font-size:12px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:600}
+.empty{color:var(--muted);text-align:center;padding:18px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(120px);background:var(--naranja);color:#fff;padding:12px 16px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.2);transition:transform .3s;max-width:92%;z-index:20;font-weight:600}
+#toast.show{transform:translateX(-50%) translateY(0)}
+.hidden{display:none}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:8px 16px 28px;max-width:760px;margin:0 auto}
+@media(min-width:600px){.kpis{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <div class="row">
+    <div class="marca"><img src="data:image/jpeg;base64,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" alt="Logo de Corbeta"><div><h1>Alerta Góndola</h1><small id="quien">Reporte de agotados en punto de venta</small></div></div>
+    <button class="ghost hidden" id="cambiar">Cambiar rol</button>
+  </div>
+</header>
+<div class="beta">Versión beta · usar solo datos de prueba</div>
+
+<main>
+  <!-- Inicio: elegir rol -->
+  <section id="inicio" class="card">
+    <h2>¿Quién eres?</h2>
+    <label for="nombre">Tu nombre</label>
+    <input id="nombre" placeholder="Ej. Andrea">
+    <label>Tu rol</label>
+    <div class="roles">
+      <button data-rol="mercaderista"><b>Mercaderista</b><span>Reporto agotados y confirmo cuando el producto vuelve a la góndola</span></button>
+      <button data-rol="vendedor"><b>Vendedor</b><span>Recibo las alertas y monto el pedido</span></button>
+      <button data-rol="supervisor"><b>Supervisor / coordinador</b><span>Hago seguimiento a todos los reportes</span></button>
+    </div>
+  </section>
+
+  <section id="app" class="hidden">
+    <div class="tabs" id="tabs"></div>
+
+    <!-- Nuevo reporte -->
+    <div id="v-nuevo" class="card hidden">
+      <h2>Reportar agotado</h2>
+      <form id="form">
+        <label for="punto">Punto de venta</label>
+        <select id="punto" required>
+          <option>El Edén</option>
+          <option>Mercafam de la 100</option>
+          <option>Otro</option>
+        </select>
+        <label for="referencia">Producto o referencia</label>
+        <input id="referencia" required placeholder="Ej. Detergente 1 kg">
+        <label for="marca">Marca</label>
+        <input id="marca" placeholder="Ej. Marca de prueba">
+        <label for="tipo">¿Cómo está?</label>
+        <select id="tipo">
+          <option value="agotado">Agotado (en cero)</option>
+          <option value="bajo_inventario">Bajo inventario (se está acabando)</option>
+        </select>
+        <div class="check"><input type="checkbox" id="infaltable"><label for="infaltable" style="margin:0;color:inherit">Es un producto infaltable</label></div>
+        <label for="nota">Nota (opcional)</label>
+        <textarea id="nota" placeholder="Ej. La exhibición adicional quedó vacía"></textarea>
+        <label for="foto">Foto de la góndola (opcional)</label>
+        <input type="file" id="foto" accept="image/*" capture="environment">
+        <button class="primary" id="enviar" type="submit">Enviar alerta</button>
+      </form>
+    </div>
+
+    <!-- Lista de reportes -->
+    <div id="v-lista" class="card hidden">
+      <h2 id="lista-titulo">Reportes</h2>
+      <div class="filters">
+        <select id="f-punto"><option value="">Todos los puntos</option><option>El Edén</option><option>Mercafam de la 100</option><option>Otro</option></select>
+        <select id="f-estado"><option value="abiertos">Abiertos</option><option value="">Todos</option><option value="reportado">Reportado</option><option value="pedido_montado">Pedido montado</option><option value="despachado">Despachado</option><option value="en_gondola">En góndola</option></select>
+      </div>
+      <div id="lista"></div>
+    </div>
+
+    <!-- Tablero -->
+    <div id="v-tablero" class="card hidden">
+      <h2>Tablero de agotados</h2>
+      <div class="kpis" id="kpis"></div>
+      <h2 style="margin-top:18px">Por punto de venta</h2>
+      <table><thead><tr><th>Punto</th><th>Abiertos</th><th>Cerrados</th><th>Días promedio de reposición</th></tr></thead><tbody id="tabla-puntos"></tbody></table>
+    </div>
+  </section>
+</main>
+<footer>Prototipo académico en fase beta, desarrollado como parte de un trabajo de práctica. No es una herramienta oficial de Corbeta.</footer>
+<div id="toast"></div>
+
+<script>
+const SUPABASE_URL = 'https://dcpzywgvhvicshhcxybg.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_sFQOk3YqC7zLPZdhM6L2ag_X5Z4seuI';
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const ESTADOS = ['reportado','pedido_montado','despachado','en_gondola'];
+const NOMBRE_ESTADO = {reportado:'Reportado', pedido_montado:'Pedido montado', despachado:'Despachado', en_gondola:'En góndola'};
+const SIGUIENTE = {
+  reportado:{a:'pedido_montado', txt:'Ya monté el pedido', quien:'vendedor'},
+  pedido_montado:{a:'despachado', txt:'El pedido ya salió', quien:'vendedor'},
+  despachado:{a:'en_gondola', txt:'El producto ya está en la góndola', quien:'mercaderista'}
+};
+const TABS = {
+  mercaderista:[['nuevo','Reportar'],['lista','Mis puntos'],['tablero','Tablero']],
+  vendedor:[['lista','Alertas'],['tablero','Tablero']],
+  supervisor:[['lista','Reportes'],['tablero','Tablero']]
+};
+
+let yo = leer();
+let reportes = [];
+
+function leer(){ try{ return JSON.parse(localStorage.getItem('ag_usuario')) }catch(e){ return null } }
+function guardar(u){ try{ localStorage.setItem('ag_usuario', JSON.stringify(u)) }catch(e){} }
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function toast(msg, color){
+  const t = $('toast'); t.textContent = msg; t.style.background = color || 'var(--naranja)';
+  t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(()=>t.classList.remove('show'), 8000);
+}
+
+function fecha(iso){
+  return new Date(iso).toLocaleString('es-CO',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+}
+function dias(r){ return (new Date(r.actualizado) - new Date(r.creado)) / 86400000; }
+
+// ---------- Inicio ----------
+document.querySelectorAll('.roles button').forEach(b => b.onclick = () => {
+  const nombre = $('nombre').value.trim();
+  if(!nombre){ $('nombre').focus(); toast('Escribe tu nombre primero', 'var(--ambar)'); return; }
+  yo = {nombre, rol:b.dataset.rol}; guardar(yo); entrar();
+});
+$('cambiar').onclick = () => { yo = null; guardar(null); $('app').classList.add('hidden'); $('inicio').classList.remove('hidden'); $('cambiar').classList.add('hidden'); $('quien').textContent='Reporte de agotados en punto de venta'; };
+
+function entrar(){
+  $('inicio').classList.add('hidden'); $('app').classList.remove('hidden'); $('cambiar').classList.remove('hidden');
+  const rolTxt = {mercaderista:'Mercaderista',vendedor:'Vendedor',supervisor:'Supervisor'}[yo.rol];
+  $('quien').textContent = `${yo.nombre} · ${rolTxt}`;
+  $('lista-titulo').textContent = yo.rol==='vendedor' ? 'Alertas de agotados' : 'Reportes';
+  const tabs = $('tabs'); tabs.innerHTML = '';
+  TABS[yo.rol].forEach(([id,txt],i) => {
+    const b = document.createElement('button'); b.className='tab'; b.textContent=txt; b.dataset.v=id;
+    b.onclick = () => ver(id); tabs.appendChild(b);
+  });
+  ver(TABS[yo.rol][0][0]);
+  if('Notification' in window && Notification.permission==='default' && yo.rol!=='mercaderista') Notification.requestPermission();
+  cargar();
+}
+
+function ver(id){
+  ['nuevo','lista','tablero'].forEach(v => $('v-'+v).classList.toggle('hidden', v!==id));
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.v===id));
+}
+
+// ---------- Datos ----------
+async function cargar(){
+  const {data, error} = await db.from('reportes').select('*').order('creado',{ascending:false});
+  if(error){ toast('No se pudieron cargar los reportes: ' + error.message); console.error(error); return; }
+  reportes = data; pintar();
+}
+
+$('form').onsubmit = async e => {
+  e.preventDefault();
+  const btn = $('enviar'); btn.disabled = true; btn.textContent = 'Enviando…';
+  try{
+    let foto_url = null;
+    const f = $('foto').files[0];
+    if(f){
+      const ruta = `${Date.now()}-${f.name.replace(/[^a-zA-Z0-9.]/g,'_')}`;
+      const up = await db.storage.from('fotos').upload(ruta, f);
+      if(up.error) throw new Error('foto: ' + up.error.message);
+      foto_url = db.storage.from('fotos').getPublicUrl(ruta).data.publicUrl;
+    }
+    const fila = {
+      punto:$('punto').value, referencia:$('referencia').value.trim(), marca:$('marca').value.trim()||null,
+      tipo:$('tipo').value, infaltable:$('infaltable').checked, nota:$('nota').value.trim()||null,
+      foto_url, reportado_por:yo.nombre
+    };
+    const {error} = await db.from('reportes').insert(fila);
+    if(error) throw error;
+    $('form').reset();
+    toast('Alerta enviada al vendedor y al supervisor', 'var(--verde)');
+    cargar();
+  }catch(err){ console.error(err); toast('No se pudo enviar la alerta: ' + (err.message || err.error || JSON.stringify(err))); }
+  btn.disabled = false; btn.textContent = 'Enviar alerta';
+};
+
+async function avanzar(id, a){
+  const r = reportes.find(x => x.id===id);
+  if(!r || !SIGUIENTE[r.estado] || SIGUIENTE[r.estado].a!==a || SIGUIENTE[r.estado].quien!==yo.rol){ toast('Ese paso no le corresponde a tu rol'); return; }
+  const {error} = await db.from('reportes').update({estado:a, actualizado:new Date().toISOString()}).eq('id', id);
+  if(error){ toast('No se pudo actualizar: ' + error.message); console.error(error); return; }
+  toast('Estado actualizado: ' + NOMBRE_ESTADO[a], 'var(--azul)');
+  cargar();
+}
+
+// ---------- Pintar ----------
+['f-punto','f-estado'].forEach(id => $(id).onchange = pintar);
+
+function pintar(){
+  const fp = $('f-punto').value, fe = $('f-estado').value;
+  const lista = reportes.filter(r => (!fp || r.punto===fp) && (fe==='' || (fe==='abiertos' ? r.estado!=='en_gondola' : r.estado===fe)));
+  $('lista').innerHTML = lista.length ? lista.map(tarjeta).join('') : '<div class="empty">No hay reportes con este filtro</div>';
+  document.querySelectorAll('[data-avanzar]').forEach(b => b.onclick = () => avanzar(+b.dataset.id, b.dataset.avanzar));
+  tablero();
+}
+
+function tarjeta(r){
+  const i = ESTADOS.indexOf(r.estado);
+  const sig = SIGUIENTE[r.estado];
+  const tipo = r.tipo==='agotado' ? 'Agotado' : 'Bajo inventario';
+  return `<div class="rep">
+    <div class="top">
+      <div>
+        <div class="ref">${esc(r.referencia)}${r.infaltable?'<span class="tag">Infaltable</span>':''}</div>
+        <div class="meta">${esc(r.punto)} · ${tipo}${r.marca?' · '+esc(r.marca):''}</div>
+        <div class="meta">Reportó ${esc(r.reportado_por||'—')} · ${fecha(r.creado)}</div>
+      </div>
+      <span class="chip e-${r.estado}">${NOMBRE_ESTADO[r.estado]}</span>
+    </div>
+    <div class="steps">${ESTADOS.map((e,k)=>`<i class="${k<=i?'on':''}"></i>`).join('')}</div>
+    ${r.nota?`<div class="meta">“${esc(r.nota)}”</div>`:''}
+    ${r.foto_url?`<img src="${esc(r.foto_url)}" alt="Foto de la góndola">`:''}
+    ${r.estado==='en_gondola'?`<div class="meta">Resuelto en ${dias(r).toFixed(1)} días</div>`:''}
+    ${sig ? (sig.quien===yo.rol
+      ? `<button class="next" data-id="${r.id}" data-avanzar="${sig.a}">${sig.txt}</button>`
+      : `<div class="meta" style="margin-top:8px">Pendiente: ${sig.txt.toLowerCase()} (lo marca el ${sig.quien})</div>`) : ''}
+  </div>`;
+}
+
+function tablero(){
+  const abiertos = reportes.filter(r => r.estado!=='en_gondola');
+  const cerrados = reportes.filter(r => r.estado==='en_gondola');
+  const prom = cerrados.length ? (cerrados.reduce((s,r)=>s+dias(r),0)/cerrados.length).toFixed(1) : '—';
+  const inf = abiertos.filter(r => r.infaltable).length;
+  $('kpis').innerHTML = [
+    [abiertos.length,'Agotados abiertos'],[inf,'Infaltables abiertos'],[cerrados.length,'Resueltos'],[prom,'Días promedio de reposición']
+  ].map(([n,t])=>`<div class="kpi"><b>${n}</b><span>${t}</span></div>`).join('');
+  const puntos = [...new Set(reportes.map(r=>r.punto))];
+  $('tabla-puntos').innerHTML = puntos.length ? puntos.map(p => {
+    const rs = reportes.filter(r=>r.punto===p), c = rs.filter(r=>r.estado==='en_gondola');
+    const d = c.length ? (c.reduce((s,r)=>s+dias(r),0)/c.length).toFixed(1) : '—';
+    return `<tr><td>${esc(p)}</td><td>${rs.length-c.length}</td><td>${c.length}</td><td>${d}</td></tr>`;
+  }).join('') : '<tr><td colspan="4" class="empty">Todavía no hay reportes</td></tr>';
+}
+
+// ---------- Alertas en tiempo real ----------
+db.channel('reportes-en-vivo')
+  .on('postgres_changes', {event:'*', schema:'public', table:'reportes'}, payload => {
+    if(payload.eventType==='INSERT' && yo && yo.rol!=='mercaderista'){
+      const r = payload.new;
+      const msg = `Nueva alerta: ${r.referencia} ${r.tipo==='agotado'?'agotado':'en bajo inventario'} en ${r.punto}`;
+      toast(msg);
+      if(navigator.vibrate) navigator.vibrate([200,100,200]);
+      if('Notification' in window && Notification.permission==='granted') new Notification('Alerta Góndola', {body:msg});
+    }
+    if(yo) cargar();
+  })
+  .subscribe();
+
+if(yo) entrar();
+</script>
+</body>
+</html>
